@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Профайлинг в малой группе — 8 радикалов</title>
+  <!-- Подключаем SDK Telegram Mini App для корректной работы внутри Telegram -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --card: #ffffff;
+      --text: #161b26;
+      --muted: #5c667a;
+      --accent: #2563eb;
+      --accent-soft: #e8f0fe;
+      --border: #e2e8f0;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 14px;
+    }
+
+    .app {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #1d4ed8, #0284c7);
+      color: #fff;
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 12px;
+      box-shadow: 0 8px 24px rgba(29, 78, 216, 0.16);
+    }
+
+    .header-tag {
+      display: inline-block;
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.2);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .header h1 {
+      margin: 0 0 6px;
+      font-size: 20px;
+    }
+
+    .header p {
+      margin: 0;
+      font-size: 13px;
+      opacity: 0.92;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: var(--card);
+      padding: 6px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 13px;
+      padding: 10px 8px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: 0.18s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      margin: 0 0 6px;
+      font-size: 17px;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 13px;
+      margin: 0;
+    }
+
+    .progress-wrap {
+      margin-bottom: 14px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .progress-bar {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.25s ease;
+    }
+
+    .question-text {
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0 0 12px;
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      transition: 0.15s ease;
+    }
+
+    .option-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .option-letter {
+      font-weight: 700;
+      color: var(--accent);
+      min-width: 18px;
+    }
+
+    .nav-actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: #eef2f6;
+      color: var(--text);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .result-main {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 6px 0 4px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .badge-blue {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .badge-green {
+      background: var(--ok-bg);
+      color: var(--ok);
+    }
+
+    .badge-warn {
+      background: var(--warn-bg);
+      color: var(--warn);
+    }
+
+    .badge-danger {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .info-block {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .info-block-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .info-block-body {
+      font-size: 14px;
+      margin: 0;
+    }
+
+    .bar-row {
+      margin-bottom: 10px;
+    }
+
+    .bar-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    .bar-track {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-value {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+
+    .radical-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .radical-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .radical-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .radical-name {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0 12px;
+    }
+
+    .preset-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .add-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .member-list {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .member-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: #fafbfd;
+    }
+
+    .remove-btn {
+      border: none;
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .notice-banner {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border: 1px solid #fcd34d;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      margin-top: 10px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="header-tag">Проект Шляпникова Елисея • 8 радикалов</div>
+      <h1>Психотипы и эффективность малой группы</h1>
+      <p>Диагностика ведущего радикала, определение роли в команде, справочник профилей и конструктор баланса группы.</p>
+    </div>
+
+    <!-- Навигация между основными разделами приложения -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="test" onclick="switchTab('test')">Тест</button>
+      <button class="tab-btn" data-tab="guide" onclick="switchTab('guide')">8 радикалов</button>
+      <button class="tab-btn" data-tab="team" onclick="switchTab('team')">Команда</button>
+    </div>
+
+    <div id="view-test"></div>
+    <div id="view-guide" style="display:none;"></div>
+    <div id="view-team" style="display:none;"></div>
+  </div>
+
+  <script>
+    // Справочник 8 радикалов и их ролей в малой группе
+    const RADICALS = {
+      paranoid: {
+        key: "paranoid",
+        name: "Паранойяльный",
+        subtitle: "Целеустремлённый • Стратег",
+        groupFunction: "Двигатели и лидеры",
+        role: "Стратегический лидер: ставит масштабную цель и задаёт направление всей группе.",
+        nervous: "Сильная, но малоподвижная («застревающая») нервная система.",
+        behavior: "Масштабные цели, упорство, трудоголизм, авторитарность, деление на «своих» и «чужих».",
+        markers: "Классический или деловой стиль, порядок на столе, направляющие жесты, часто звучит «Мы» (в значении проекта/команды).",
+        strengths: "Видит цель целиком, не бросает начатое при трудностях, умеет мобилизовать команду.",
+        risks: "Может быть жёстким, авторитарным и зацикленным на одной идее, игнорируя чувства участников.",
+        synergy: "Эпилептоид (дисциплина и сроки), Шизоид (необычные идеи), Эмотив (смягчает жёсткость).",
+        conflict: "Второй Паранойяльный (борьба за лидерство) или Истероид (спор за внимание)."
+      },
+      hysteroid: {
+        key: "hysteroid",
+        name: "Истероидный",
+        subtitle: "Демонстративный • Спикер",
+        groupFunction: "Презентаторы и фасад группы",
+        role: "Презентатор: ярко защищает проект, выступает перед аудиторией и создаёт эффектную подачу.",
+        nervous: "Слабая, быстро истощаемая нервная система, требующая подпитки вниманием.",
+        behavior: "Эгоцентризм, артистизм, жажда признания, навыки выступлений, быстрая смена эмоций.",
+        markers: "Яркая или необычная одежда, аксессуары, живая мимика, в речи часто «Я», «Мне», «Моё».",
+        strengths: "Умеет увлечь людей, ярко презентовать результат и задать высокий эмоциональный тон.",
+        risks: "Теряет интерес к рутине без признания и внимания со стороны.",
+        synergy: "Эпилептоид и Тревожный (доводят детали и оформление), Шизоид (даёт нестандартные идеи).",
+        conflict: "Депрессивно-печальный (тяжёлый настрой гасит драйв) или другой Истероид (конкуренция за сцену)."
+      },
+      epileptoid: {
+        key: "epileptoid",
+        name: "Эпилептоидный",
+        subtitle: "Системно-структурный • Администратор",
+        groupFunction: "Двигатели, исполнители и контролёры",
+        role: "Тактический лидер и контролёр: следит за планом, правилами, дедлайнами и качеством.",
+        nervous: "Малоподвижная нервная система, склонная к накоплению раздражения.",
+        behavior: "Стремление к контролю, порядку, иерархии и правилам; пунктуальность, практичность.",
+        markers: "Аккуратная функциональная одежда, строгий порядок на столе, чёткие жесты, внимательный взгляд.",
+        strengths: "Железная дисциплина, соблюдение сроков, надёжность и порядок в документах и задачах.",
+        risks: "Резкость и раздражение при срывах сроков и нарушении договорённостей.",
+        synergy: "Паранойяльный (цель + контроль исполнения), Шизоид (при чётком разделении задач).",
+        conflict: "Гипертим (хаос, спешка и несоблюдение рамок выводят из себя)."
+      },
+      schizoid: {
+        key: "schizoid",
+        name: "Шизоидный",
+        subtitle: "Креативный • Аналитик",
+        groupFunction: "Генераторы нестандартных идей",
+        role: "Генератор идей: находит неочевидные решения, глубоко разбирается в сложных или новых темах.",
+        nervous: "Специфическое восприятие мира, слабая социальная адаптация.",
+        behavior: "Нестандартное мышление, уход в логику, схемы или творчество, интроверсия.",
+        markers: "Небрежность или необычные сочетания в одежде, «творческий беспорядок», сложные термины.",
+        strengths: "Выдаёт прорывные и оригинальные идеи, не поддаётся стадному давлению.",
+        risks: "Может уйти в себя, пропустить сроки или сложно объяснить идею остальным.",
+        synergy: "Гипертим (подхватывает и продвигает идеи), Истероид (упаковывает для презентации).",
+        conflict: "Шумная и хаотичная среда без личного пространства и времени на раздумья."
+      },
+      hyperthymic: {
+        key: "hyperthymic",
+        name: "Гипертимный",
+        subtitle: "Энергичный • Мотиватор",
+        groupFunction: "Генераторы идей и коммуникаторы",
+        role: "Мотиватор старта: запускает мозговые штурмы, объединяет людей и снимает напряжение.",
+        nervous: "Сильная, очень подвижная нервная система.",
+        behavior: "Оптимизм, высокая активность, общительность, любовь к новому; может бросать начатое.",
+        markers: "Свободная удобная одежда, быстрая речь, движение, улыбки, много начатых дел.",
+        strengths: "Быстрый старт, заряд энергии, лёгкое общение и умение расшевелить группу.",
+        risks: "Нехватка усидчивости и дисциплины на долгих и однообразных этапах.",
+        synergy: "Эпилептоид и Тревожный (доводят дело до конца и проверяют детали).",
+        conflict: "Тревожный и Депрессивно-печальный (осторожность и медленный темп тормозят)."
+      },
+      emotive: {
+        key: "emotive",
+        name: "Эмотивный",
+        subtitle: "Чувствительный • Дипломат",
+        groupFunction: "Дипломаты и «клей» группы",
+        role: "Хранитель микроклимата: считывает настроение, гасит конфликты и поддерживает участников.",
+        nervous: "Высокая чувствительность (сензитивность) нервной системы.",
+        behavior: "Эмпатия, сострадание, бережность, избегание грубых конфликтов, командная поддержка.",
+        markers: "Мягкие ткани и спокойные тона, плавные жесты, мягкий голос, уютные детали.",
+        strengths: "Сохраняет здоровую атмосферу в группе, помогает людям договориться и не перегореть.",
+        risks: "Принимает всё слишком близко к сердцу, может откладывать жёсткие решения.",
+        synergy: "Паранойяльный и Эпилептоид (эмотив смягчает давление на команду).",
+        conflict: "Грубость и жёсткий авторитарный нажим в группе."
+      },
+      anxious: {
+        key: "anxious",
+        name: "Тревожный",
+        subtitle: "Осторожный • Контролёр рисков",
+        groupFunction: "Исполнители и контролёры рисков",
+        role: "Аудитор рисков и исполнитель: проверяет детали, ищет слабые места и страхует от ошибок.",
+        nervous: "Слабая, малоподвижная нервная система, склонная к фиксации на рисках.",
+        behavior: "Исполнительность, педантизм, ответственность, осторожность перед переменами и ошибками.",
+        markers: "Сдержанная неброская одежда, аккуратность, закрытые позы, минимум лишних жестов.",
+        strengths: "Находит ошибки и недочёты до сдачи работы, ответственно относится к поручениям.",
+        risks: "Долго сомневается, тревожится из-за неопределённости и боится ошибиться.",
+        synergy: "Паранойяльный (задаёт чёткий вектор), Эмотив (поддерживает и снижает тревогу).",
+        conflict: "Гипертим (резкие скачки и рискованные решения без плана вызывают стресс)."
+      },
+      depressive: {
+        key: "depressive",
+        name: "Депрессивно-печальный",
+        subtitle: "Глубокий • Аналитик",
+        groupFunction: "Вдумчивые аналитики",
+        role: "Глубокий аналитик: спокойно выполняет долгую, монотонную и кропотливую работу.",
+        nervous: "Хронически сниженный тонус нервной системы.",
+        behavior: "Неспешность, реалистичный или пессимистичный взгляд, выносливость в монотонных задачах.",
+        markers: "Тёмные тона в одежде, спокойный ровный голос, сдержанная мимика.",
+        strengths: "Не устаёт от монотонной аналитики там, где другим скучно; трезво оценивает ресурсы.",
+        risks: "Низкая скорость при авралах и склонность видеть проблемы раньше возможностей.",
+        synergy: "Гипертим и Истероид (добавляют динамику и позитивный настрой).",
+        conflict: "Истероид (поверхностный пафос и суета могут вызывать отторжение)."
+      }
+    };
+
+    // Набор диагностических вопросов для определения ведущего радикала
+    const QUESTIONS = [
+      {
+        text: "1. Команда получила сложный проект. Твои первые действия?",
+        options: [
+          { label: "Ставлю главную цель и делю роли", radical: "paranoid" },
+          { label: "Предлагаю яркую идею для вау-эффекта", radical: "hysteroid" },
+          { label: "Составляю план, график и правила", radical: "epileptoid" },
+          { label: "Придумываю нестандартный подход", radical: "schizoid" }
+        ]
+      },
+      {
+        text: "2. В группе возник спор и напряжение. Как ты себя ведёшь?",
+        options: [
+          { label: "Выслушиваю всех и сглаживаю углы", radical: "emotive" },
+          { label: "Возвращаю всех к правилам и фактам", radical: "epileptoid" },
+          { label: "Перевожу в шутку и разряжаю воздух", radical: "hyperthymic" },
+          { label: "Переживаю, не затронет ли это меня", radical: "anxious" }
+        ]
+      },
+      {
+        text: "3. Наступает день защиты или презентации. Твоя роль?",
+        options: [
+          { label: "Ярко выступаю и держу зал", radical: "hysteroid" },
+          { label: "Контролирую тайминг, файлы и готовность", radical: "epileptoid" },
+          { label: "Отвечаю за стратегию и главный смысл", radical: "paranoid" },
+          { label: "Работаю за кулисами над частью проекта", radical: "schizoid" }
+        ]
+      },
+      {
+        text: "4. Какой стиль работы тебе ближе всего?",
+        options: [
+          { label: "Быстрый темп, общение и драйв", radical: "hyperthymic" },
+          { label: "Спокойная работа в одиночку без спешки", radical: "depressive" },
+          { label: "Чёткая структура и порядок во всём", radical: "epileptoid" },
+          { label: "Свобода творчества без жёстких рамок", radical: "schizoid" }
+        ]
+      },
+      {
+        text: "5. Что чаще всего вызывает у тебя раздражение в команде?",
+        options: [
+          { label: "Срыв сроков, хаос и неорганизованность", radical: "epileptoid" },
+          { label: "Отсутствие амбиций и топтание на месте", radical: "paranoid" },
+          { label: "Грубость, холод и токсичность", radical: "emotive" },
+          { label: "Неопределённость и резкие перемены", radical: "anxious" }
+        ]
+      },
+      {
+        text: "6. Как ты обычно реагируешь на критику своей работы?",
+        options: [
+          { label: "Ищу ошибки и всё перепроверяю", radical: "anxious" },
+          { label: "Реагирую спокойно и без лишних эмоций", radical: "depressive" },
+          { label: "Отстаиваю позицию, если она логична", radical: "paranoid" },
+          { label: "Обижаюсь на резкость или критику при всех", radical: "emotive" }
+        ]
+      },
+      {
+        text: "7. Какая задача в проекте даётся тебе легче всего?",
+        options: [
+          { label: "Найти риски и слабые места в плане", radical: "anxious" },
+          { label: "Придумать оригинальную идею с нуля", radical: "schizoid" },
+          { label: "Зажечь команду и наладить общение", radical: "hyperthymic" },
+          { label: "Сделать красивую подачу или выступление", radical: "hysteroid" }
+        ]
+      },
+      {
+        text: "8. Как ты относишься к рутинным и долгим этапам работы?",
+        options: [
+          { label: "Спокойно тяну, если нет суеты", radical: "depressive" },
+          { label: "Методично доделываю по чек-листу", radical: "epileptoid" },
+          { label: "Быстро скучаю и хочу сменить задачу", radical: "hyperthymic" },
+          { label: "Стараюсь делегировать или ускорить", radical: "paranoid" }
+        ]
+      },
+      {
+        text: "9. Что для тебя важнее всего в командной работе?",
+        options: [
+          { label: "Сильный и масштабный результат", radical: "paranoid" },
+          { label: "Тёплая атмосфера и поддержка", radical: "emotive" },
+          { label: "Признание, эмоции и яркий опыт", radical: "hysteroid" },
+          { label: "Надёжность и отсутствие провалов", radical: "anxious" }
+        ]
+      },
+      {
+        text: "10. Какой ты чаще всего в обычной жизни?",
+        options: [
+          { label: "Наблюдательный, со своим взглядом на мир", radical: "schizoid" },
+          { label: "Сдержанный, склонный к раздумьям", radical: "depressive" },
+          { label: "Энергичный, открытый и лёгкий на подъём", radical: "hyperthymic" },
+          { label: "Чуткий, тонко чувствующий других", radical: "emotive" }
+        ]
+      },
+      {
+        text: "11. До дедлайна 1 день, а часть работы не готова. Твоя реакция?",
+        options: [
+          { label: "Беру управление и жёстко делю задачи", radical: "paranoid" },
+          { label: "Составляю поминутный план и проверяю", radical: "epileptoid" },
+          { label: "Сильно нервничаю из-за возможных сбоев", radical: "anxious" },
+          { label: "Включаю адреналин и вытягиваю финиш", radical: "hyperthymic" }
+        ]
+      },
+      {
+        text: "12. В каком формате тебе комфортнее делиться мыслями?",
+        options: [
+          { label: "Ярко, образно и эмоционально", radical: "hysteroid" },
+          { label: "Коротко, по делу и логично", radical: "paranoid" },
+          { label: "Глубоко, иногда сложно для других", radical: "schizoid" },
+          { label: "Мягко и бережно, никого не задевая", radical: "emotive" }
+        ]
+      },
+      {
+        text: "13. Как выглядит твоё рабочее место или подход к делам?",
+        options: [
+          { label: "Всё по полочкам, списки и порядок", radical: "epileptoid" },
+          { label: "«Творческий беспорядок» и черновики", radical: "schizoid" },
+          { label: "Много начатых дел, всё по настроению", radical: "hyperthymic" },
+          { label: "Аккуратно и спокойно, без лишнего шума", radical: "depressive" }
+        ]
+      },
+      {
+        text: "14. Кто-то в команде расстроен. Что ты делаешь?",
+        options: [
+          { label: "Сочувствую и поддерживаю морально", radical: "emotive" },
+          { label: "Предлагаю практический шаг к решению", radical: "paranoid" },
+          { label: "Подбадриваю и отвлекаю от грусти", radical: "hyperthymic" },
+          { label: "Понимаю молча, без суеты и лишних слов", radical: "depressive" }
+        ]
+      },
+      {
+        text: "15. Что тебе ближе при выборе нового проекта?",
+        options: [
+          { label: "Смелый вызов и шанс заявить о себе", radical: "hysteroid" },
+          { label: "Необычная тема для своей идеи", radical: "schizoid" },
+          { label: "Понятная задача с низким риском", radical: "anxious" },
+          { label: "Долгий и глубокий разбор темы", radical: "depressive" }
+        ]
+      },
+      {
+        text: "16. Какая фраза точнее описывает твой подход к делу?",
+        options: [
+          { label: "«Цель ясна — доведём до победы»", radical: "paranoid" },
+          { label: "«Сделаем так, чтобы запомнили все»", radical: "hysteroid" },
+          { label: "«Порядок спасает любую команду»", radical: "epileptoid" },
+          { label: "«Лучше семь раз проверить»", radical: "anxious" }
+        ]
+      }
+    ];
+
+    // Готовые сценарии составов малых групп для демонстрации
+    const TEAM_PRESETS = {
+      balanced: {
+        title: "Сбалансированная команда",
+        members: [
+          { name: "Артём", radical: "paranoid" },
+          { name: "Мария", radical: "epileptoid" },
+          { name: "Илья", radical: "schizoid" },
+          { name: "София", radical: "emotive" },
+          { name: "Данил", radical: "hysteroid" }
+        ]
+      },
+      leadersConflict: {
+        title: "Конфликт лидеров",
+        members: [
+          { name: "Максим", radical: "paranoid" },
+          { name: "Дарья", radical: "paranoid" },
+          { name: "Кирилл", radical: "epileptoid" },
+          { name: "Алина", radical: "hysteroid" }
+        ]
+      },
+      creativeChaos: {
+        title: "Креативный хаос",
+        members: [
+          { name: "Егор", radical: "hyperthymic" },
+          { name: "Полина", radical: "hysteroid" },
+          { name: "Никита", radical: "schizoid" },
+          { name: "Вера", radical: "hyperthymic" }
+        ]
+      }
+    };
+
+    // Безопасная инициализация Telegram WebApp API
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      try {
+        tg.ready();
+        tg.expand();
+        if (tg.setHeaderColor) {
+          tg.setHeaderColor("#1d4ed8");
+        }
+        if (tg.setBackgroundColor) {
+          tg.setBackgroundColor("#f4f6fa");
+        }
+      } catch (e) {
+        // Игнорируем ошибки при запуске вне клиента Telegram
+      }
+    }
+
+    let currentTab = "test";
+    let currentQuestionIndex = 0;
+    const answers = new Array(QUESTIONS.length).fill(null);
+    let teamMembers = JSON.parse(JSON.stringify(TEAM_PRESETS.balanced.members));
+
+    // Вспомогательная функция для показа уведомления вместо alert()
+    function showNotice(containerId, text) {
+      try {
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        el.textContent = text;
+        el.style.display = "block";
+      } catch (e) {}
+    }
+
+    // Переключение между вкладками «Тест», «8 радикалов» и «Команда»
+    function switchTab(tabName) {
+      try {
+        currentTab = tabName;
+        document.querySelectorAll(".tab-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.tab === tabName);
+        });
+
+        document.getElementById("view-test").style.display = tabName === "test" ? "block" : "none";
+        document.getElementById("view-guide").style.display = tabName === "guide" ? "block" : "none";
+        document.getElementById("view-team").style.display = tabName === "team" ? "block" : "none";
+
+        if (tabName === "test") renderTest();
+        if (tabName === "guide") renderGuide();
+        if (tabName === "team") renderTeam();
+      } catch (e) {}
+    }
+
+    // Отрисовка текущего вопроса теста или экрана результатов
+    function renderTest() {
+      try {
+        const container = document.getElementById("view-test");
+        if (!container) return;
+
+        if (currentQuestionIndex >= QUESTIONS.length) {
+          renderTestResult(container);
+          return;
+        }
+
+        const q = QUESTIONS[currentQuestionIndex];
+        const answeredCount = answers.filter((a) => a !== null).length;
+        const progressPct = Math.round(((currentQuestionIndex + 1) / QUESTIONS.length) * 100);
+        const selectedRadical = answers[currentQuestionIndex];
+
+        const optionsHtml = q.options
+          .map((opt, idx) => {
+            const letter = ["А", "Б", "В", "Г"][idx] || "•";
+            const activeStyle = selectedRadical === opt.radical
+              ? 'style="border-color: var(--accent); background: var(--accent-soft);"'
+              : "";
+            return `
+              <button class="option-btn" ${activeStyle} onclick="selectAnswer('${opt.radical}')">
+                <span class="option-letter">${letter}</span>
+                <span>${opt.label}</span>
+              </button>
+            `;
+          })
+          .join("");
+
+        container.innerHTML = `
+          <div class="card">
+            <div class="progress-wrap">
+              <div class="progress-meta">
+                <span>Вопрос ${currentQuestionIndex + 1} из ${QUESTIONS.length}</span>
+                <span>Отвечено: ${answeredCount}/${QUESTIONS.length}</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill" style="width: ${progressPct}%;"></div>
+              </div>
+            </div>
+
+            <p class="question-text">${q.text}</p>
+            <div class="options-list">${optionsHtml}</div>
+
+            <div class="nav-actions">
+              <button class="btn btn-secondary" onclick="prevQuestion()" ${currentQuestionIndex === 0 ? "disabled" : ""}>
+                ← Назад
+              </button>
+              <button class="btn btn-primary" onclick="nextQuestion()" ${selectedRadical === null ? "disabled" : ""}>
+                ${currentQuestionIndex === QUESTIONS.length - 1 ? "Показать результат" : "Далее →"}
+              </button>
+            </div>
+          </div>
+        `;
+      } catch (e) {}
+    }
+
+    function selectAnswer(radicalKey) {
+      try {
+        answers[currentQuestionIndex] = radicalKey;
+        if (currentQuestionIndex < QUESTIONS.length - 1) {
+          currentQuestionIndex += 1;
+        } else {
+          currentQuestionIndex = QUESTIONS.length;
+        }
+        renderTest();
+      } catch (e) {}
+    }
+
+    function prevQuestion() {
+      try {
+        if (currentQuestionIndex > 0) {
+          currentQuestionIndex -= 1;
+          renderTest();
+        }
+      } catch (e) {}
+    }
+
+    function nextQuestion() {
+      try {
+        if (answers[currentQuestionIndex] === null) return;
+        currentQuestionIndex += 1;
+        renderTest();
+      } catch (e) {}
+    }
+
+    function restartTest() {
+      try {
+        for (let i = 0; i < answers.length; i += 1) {
+          answers[i] = null;
+        }
+        currentQuestionIndex = 0;
+        renderTest();
+      } catch (e) {}
+    }
+
+    // Подсчёт баллов по всем 8 радикалам на основе выбранных ответов
+    function calculateScores() {
+      const scores = {};
+      Object.keys(RADICALS).forEach((k) => {
+        scores[k] = 0;
+      });
+      answers.forEach((rad) => {
+        if (rad && scores[rad] !== undefined) {
+          scores[rad] += 1;
+        }
+      });
+      return scores;
+    }
+
+    // Отрисовка итогового профиля и рекомендаций по роли в малой группе
+    function renderTestResult(container) {
+      try {
+        const scores = calculateScores();
+        const sorted = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+        const [mainKey, mainScore] = sorted[0];
+        const [secondKey, secondScore] = sorted[1];
+
+        const main = RADICALS[mainKey];
+        const second = RADICALS[secondKey];
+        const total = QUESTIONS.length;
+
+        const barsHtml = sorted
+          .map(([key, val]) => {
+            const rad = RADICALS[key];
+            const pct = Math.round((val / total) * 100);
+            const color = key === mainKey ? "#2563eb" : key === secondKey ? "#0284c7" : "#94a3b8";
+            return `
+              <div class="bar-row">
+                <div class="bar-top">
+                  <span><b>${rad.name}</b> <span class="muted">(${rad.groupFunction})</span></span>
+                  <span><b>${val}</b> (${pct}%)</span>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-value" style="width: ${pct}%; background:${color};"></div>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        container.innerHTML = `
+          <div class="card">
+            <span class="badge badge-blue">Диагностика завершена</span>
+            <div class="result-main">${main.name} (${main.subtitle})</div>
+            <p class="muted">Ведущий радикал: <b>${mainScore}</b> из ${total} • Второй радикал: <b>${second.name}</b> (${secondScore} из ${total})</p>
+
+            <div class="info-block">
+              <div class="info-block-title">Рекомендуемая роль в малой группе</div>
+              <p class="info-block-body">${main.role}</p>
+            </div>
+
+            <div class="info-block">
+              <div class="info-block-title">Сильные стороны</div>
+              <p class="info-block-body">${main.strengths}</p>
+            </div>
+
+            <div class="info-block">
+              <div class="info-block-title">Зоны риска</div>
+              <p class="info-block-body">${main.risks}</p>
+            </div>
+
+            <div class="info-block">
+              <div class="info-block-title">Хорошая совместимость</div>
+              <p class="info-block-body">${main.synergy}</p>
+            </div>
+
+            <div class="info-block">
+              <div class="info-block-title">Возможные конфликты</div>
+              <p class="info-block-body">${main.conflict}</p>
+            </div>
+
+            <div class="nav-actions" style="margin-top: 16px;">
+              <button class="btn btn-primary" onclick="addSelfToTeam('${mainKey}')">
+                + Добавить в команду
+              </button>
+              <button class="btn btn-secondary" onclick="restartTest()">
+                Пройти заново
+              </button>
+            </div>
+            <div id="test-notice" class="notice-banner"></div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">Профиль по всем 8 радикалам</h3>
+            <p class="muted" style="margin-bottom: 12px;">Показывает распределение выраженности каждого радикала в ответах.</p>
+            ${barsHtml}
+          </div>
+        `;
+      } catch (e) {}
+    }
+
+    function addSelfToTeam(radicalKey) {
+      try {
+        if (teamMembers.length >= 9) {
+          showNotice("test-notice", "В малой группе обычно до 7–9 человек. Удалите одного участника во вкладке «Команда», чтобы добавить нового.");
+          return;
+        }
+        teamMembers.push({
+          name: `Участник ${teamMembers.length + 1}`,
+          radical: radicalKey
+        });
+        switchTab("team");
+      } catch (e) {}
+    }
+
+    // Отрисовка справочника всех 8 психотипов
+    function renderGuide() {
+      try {
+        const container = document.getElementById("view-guide");
+        if (!container) return;
+
+        const cardsHtml = Object.values(RADICALS).map((r) => `
+          <div class="radical-card">
+            <div class="radical-head">
+              <div>
+                <h3 class="radical-name">${r.name}</h3>
+                <span class="muted">${r.subtitle}</span>
+              </div>
+              <span class="badge badge-blue">${r.groupFunction}</span>
+            </div>
+
+            <div class="info-block">
+              <div class="info-block-title">Основа и поведение</div>
+              <p class="info-block-body"><b>Нервная система:</b> ${r.nervous}<br><b>Поведение:</b> ${r.behavior}</p>
+            </div>
+
+            <div class="info-block">
+              <div class="info-block-title">Внешние и речевые маркеры</div>
+              <p class="info-block-body">${r.markers}</p>
+            </div>
+
+            <div class="info-block">
+              <div class="info-block-title">Роль в малой группе</div>
+              <p class="info-block-body">${r.role}</p>
+            </div>
+          </div>
+        `).join("");
+
+        container.innerHTML = `
+          <div class="card">
+            <h3 class="card-title">Справочник 8 психотипов (радикалов)</h3>
+            <p class="muted">Краткая шпаргалка для профайлинга участников малой группы и подготовки к защите проекта.</p>
+          </div>
+          <div class="radical-grid">${cardsHtml}</div>
+        `;
+      } catch (e) {}
+    }
+
+    function loadPreset(presetKey) {
+      try {
+        const preset = TEAM_PRESETS[presetKey];
+        if (!preset) return;
+        teamMembers = JSON.parse(JSON.stringify(preset.members));
+        renderTeam();
+      } catch (e) {}
+    }
+
+    function addMember() {
+      try {
+        const nameInput = document.getElementById("member-name");
+        const selectEl = document.getElementById("member-radical");
+        if (!nameInput || !selectEl) return;
+
+        const rawName = (nameInput.value || "").trim();
+        const name = rawName || `Участник ${teamMembers.length + 1}`;
+        const radical = selectEl.value;
+
+        if (teamMembers.length >= 9) {
+          showNotice("team-notice", "Оптимальный размер малой группы — до 7–9 человек. Удалите участника, чтобы добавить нового.");
+          return;
+        }
+
+        teamMembers.push({ name, radical });
+        nameInput.value = "";
+        renderTeam();
+      } catch (e) {}
+    }
+
+    function removeMember(index) {
+      try {
+        teamMembers.splice(index, 1);
+        renderTeam();
+      } catch (e) {}
+    }
+
+    // Оценка баланса ролей, стиля принятия решений и зон риска малой группы
+    function analyzeTeam() {
+      const count = teamMembers.length;
+      if (count === 0) {
+        return {
+          statusBadge: '<span class="badge badge-warn">Пустая группа</span>',
+          summary: "Добавьте участников в команду, чтобы оценить баланс ролей и риски конфликтов.",
+          decisionStyle: "Нет данных для анализа.",
+          balanceScore: 0,
+          observations: ["В группе пока нет участников."]
+        };
+      }
+
+      const counts = {};
+      Object.keys(RADICALS).forEach((k) => { counts[k] = 0; });
+      teamMembers.forEach((m) => { counts[m.radical] += 1; });
+
+      const uniqueCount = Object.values(counts).filter((v) => v > 0).length;
+      const strongCount = (counts.paranoid || 0) + (counts.epileptoid || 0);
+      const mobileCount = (counts.hyperthymic || 0) + (counts.hysteroid || 0) + (counts.schizoid || 0);
+      const sensitiveCount = (counts.emotive || 0) + (counts.anxious || 0);
+
+      let decisionStyle = "Смешанный стиль: решения обсуждаются с учётом разных точек зрения.";
+      if (strongCount > mobileCount && strongCount > sensitiveCount) {
+        decisionStyle = "Директивный и быстрый стиль: решения принимаются жёстко и оперативно, но возможен нажим на менее уверенных участников.";
+      } else if (mobileCount > strongCount && mobileCount > sensitiveCount) {
+        decisionStyle = "Креативно-динамичный стиль: много идей и инициатив, но высок риск не довести задачи до финала без жёсткого контроля.";
+      } else if (sensitiveCount > strongCount && sensitiveCount > mobileCount) {
+        decisionStyle = "Осторожно-согласительный стиль: атмосфера бережная, но принятие рискованных решений может затягиваться.";
+      }
+
+      const observations = [];
+      if ((counts.paranoid || 0) >= 2) {
+        observations.push("Несколько паранойяльных участников — риск борьбы за лидерство и споров о главном направлении.");
+      }
+      if ((counts.epileptoid || 0) >= 1 && (counts.hyperthymic || 0) >= 1) {
+        observations.push("Сочетание эпилептоида и гипертима даёт энергию и порядок, но требует чётких правил, чтобы не спорить из-за темпа и сроков.");
+      }
+      if ((counts.schizoid || 0) >= 1 && ((counts.hyperthymic || 0) >= 1 || (counts.hysteroid || 0) >= 1)) {
+        observations.push("Хорошая связка для генерации идей и их презентации — шизоид даёт идею, а гипертим/истероид помогает её донести.");
+      }
+      if ((counts.emotive || 0) >= 1) {
+        observations.push("Наличие эмотива помогает гасить внутреннее напряжение и поддерживать микроклимат в группе.");
+      }
+      if ((counts.anxious || 0) >= 1 || (counts.depressive || 0) >= 1) {
+        observations.push("Осторожные и глубокие участники хорошо страхуют от ошибок и справляются с кропотливой проверкой.");
+      }
+      if (uniqueCount >= Math.min(4, count)) {
+        observations.push("В команде представлено несколько разных радикалов — это повышает комплементарность ролей.");
+      } else {
+        observations.push("Психотипы в группе во многом повторяются — полезно добавить недостающие роли (например, контролёра сроков или дипломата).");
+      }
+
+      let balanceScore = Math.min(100, Math.round((uniqueCount / Math.min(count, 5)) * 75 + (count >= 3 ? 25 : 10)));
+      if ((counts.paranoid || 0) >= 2 && !(counts.emotive || 0)) balanceScore = Math.max(25, balanceScore - 20);
+
+      let statusBadge = '<span class="badge badge-green">Сбалансированно</span>';
+      if (balanceScore < 50) {
+        statusBadge = '<span class="badge badge-danger">Высокий риск трений</span>';
+      } else if (balanceScore < 75) {
+        statusBadge = '<span class="badge badge-warn">Средний баланс</span>';
+      }
+
+      return {
+        statusBadge,
+        summary: `Участников: ${count} • Разных радикалов: ${uniqueCount} из 8 • Индекс баланса: ${balanceScore}/100`,
+        decisionStyle,
+        balanceScore,
+        observations
+      };
+    }
+
+    // Отрисовка конструктора малой группы и аналитики по составу
+    function renderTeam() {
+      try {
+        const container = document.getElementById("view-team");
+        if (!container) return;
+
+        const analysis = analyzeTeam();
+
+        const selectOptions = Object.values(RADICALS)
+          .map((r) => `<option value="${r.key}">${r.name} (${r.subtitle.split(" • ")[1]})</option>`)
+          .join("");
+
+        const membersHtml = teamMembers.length
+          ? teamMembers.map((m, idx) => {
+              const rad = RADICALS[m.radical];
+              return `
+                <div class="member-item">
+                  <div>
+                    <b>${m.name}</b> — <span class="badge badge-blue">${rad.name}</span>
+                    <div class="muted" style="margin-top: 3px;">${rad.groupFunction}</div>
+                  </div>
+                  <button class="remove-btn" onclick="removeMember(${idx})">✕</button>
+                </div>
+              `;
+            }).join("")
+          : `<p class="muted" style="margin-top: 10px;">Список участников пока пуст.</p>`;
+
+        const obsHtml = analysis.observations.map((o) => `<li style="margin-bottom: 6px;">${o}</li>`).join("");
+
+        container.innerHTML = `
+          <div class="card">
+            <h3 class="card-title">Конструктор малой группы</h3>
+            <p class="muted">Выберите готовый сценарий для демонстрации комиссии или соберите свою команду (до 9 человек).</p>
+
+            <div class="presets">
+              <button class="preset-btn" onclick="loadPreset('balanced')">Сбалансированная</button>
+              <button class="preset-btn" onclick="loadPreset('leadersConflict')">Конфликт лидеров</button>
+              <button class="preset-btn" onclick="loadPreset('creativeChaos')">Креативный хаос</button>
+            </div>
+
+            <div class="add-row">
+              <input id="member-name" type="text" placeholder="Имя участника (например, Катя)" />
+              <button class="btn btn-primary" onclick="addMember()">Добавить</button>
+            </div>
+
+            <div style="margin-top: 8px;">
+              <select id="member-radical">${selectOptions}</select>
+            </div>
+
+            <div id="team-notice" class="notice-banner"></div>
+            <div class="member-list">${membersHtml}</div>
+          </div>
+
+          <div class="card">
+            <div class="radical-head">
+              <h3 class="card-title" style="margin: 0;">Анализ групповой динамики</h3>
+              ${analysis.statusBadge}
+            </div>
+            <p class="muted">${analysis.summary}</p>
+
+            <div class="info-block">
+              <div class="info-block-title">Стиль принятия решений в группе</div>
+              <p class="info-block-body">${analysis.decisionStyle}</p>
+            </div>
+
+            <div class="info-block">
+              <div class="info-block-title">Ключевые выводы по составу</div>
+              <ul style="margin: 6px 0 0; padding-left: 18px; font-size: 14px;">
+                ${obsHtml}
+              </ul>
+            </div>
+          </div>
+        `;
+      } catch (e) {}
+    }
+
+    // Запускаем отрисовку первого вопроса теста при загрузке страницы
+    renderTest();
+  </script>
+</body>
+</html>
